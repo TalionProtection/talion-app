@@ -125,6 +125,17 @@ function connectWebSocket() {
     ws.send(JSON.stringify({ type: 'getResponders' }));
     // Also do a REST refresh for complete data
     refreshData();
+    // refreshData() above never touches live positions (map markers) —
+    // only refreshMapData() does. Without this, a dispatch console whose own
+    // WS connection drops and reconnects (wifi blip, laptop sleep — more
+    // common than it sounds) would miss every userLocationUpdate/
+    // responderLocationUpdate that happened during the gap and show stale
+    // markers until the next individual push happened to arrive for that
+    // specific person — a real source of "sometimes 1, sometimes 2, sometimes
+    // 0 users visible" reported 2026-12-12, on top of mobile-side flakiness.
+    // Guarded on dispatchMap existing: this fires on every reconnect, even
+    // before the map tab has ever been opened.
+    if (dispatchMap) refreshMapData();
   };
 
   ws.onmessage = (event) => {
@@ -810,6 +821,17 @@ setInterval(() => {
     ws.send(JSON.stringify({ type: 'ping' }));
   }
 }, 25000);
+
+// ─── Live positions: periodic fallback refresh ──────────────
+// Same "WS pushes handle the live case, a periodic refetch is just the
+// safety net" pattern already used on the mobile side (app/(tabs)/family.tsx).
+// Without this, a single missed/dropped userLocationUpdate or
+// responderLocationUpdate (not necessarily a full WS disconnect, which the
+// onopen handler above already covers) could leave the map silently stale
+// indefinitely. Only fires once the map tab has actually been opened.
+setInterval(() => {
+  if (dispatchMap) refreshMapData();
+}, 45000);
 
 // ─── Init ────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
