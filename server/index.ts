@@ -2465,7 +2465,14 @@ function checkResponderBlackbookProximity(responderId: string, location: { latit
 
 // Track which users are actively sharing location
 const sharingUsers = new Set<string>();
-const LOCATION_TTL_MS = 30000; // 30 seconds without update = stale
+// 90s, not 30s: the foreground ping rate is ~10s, but background delivery
+// (OS battery throttling, screen lock, brief connectivity gaps) routinely
+// has longer gaps than that even while genuinely still sharing — 30s was
+// purging a user from dispatch's live map on completely normal background
+// behavior, not just on an actual stop-sharing. See conversation with
+// Billy, 2026-12-12 (confirmed via Render logs: steady updates, then a
+// gap, then "[Location TTL] Removing stale user ... (no update for 30s)").
+const LOCATION_TTL_MS = 90000;
 
 // ─── Family Location Helpers ─────────────────────────────────────────────
 // Get family member IDs for a user (parent, child, sibling, spouse)
