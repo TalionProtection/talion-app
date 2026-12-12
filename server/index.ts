@@ -3492,10 +3492,19 @@ function handleLocationUpdate(ws: any, userId: string, userRole: string, locatio
   // a transition could sit undetected for minutes before anyone's next read
   // triggered it, which is also what gated schedulePresenceChangePush below.
   // Computing it right here, on every GPS ping, makes detection itself
-  // real-time; the ~90s PRESENCE_PUSH_DEBOUNCE_MS settle window (deliberately
-  // unchanged, avoids a push per gate-boundary GPS jitter) is now the only
-  // remaining latency. See conversation with Billy, 2026-12-12.
-  computeAutoPresence(userId);
+  // real-time; the PRESENCE_PUSH_DEBOUNCE_MS settle window (avoids a push
+  // per gate-boundary GPS jitter) is now the only remaining latency. See
+  // conversation with Billy, 2026-12-12.
+  // Wrapped: this function call sits upstream of the userLocationUpdate/
+  // responderLocationUpdate broadcasts below, and the WS message handler's
+  // outer catch silently swallows any error whose message contains
+  // "undefined"/"null" with NO log at all (ws.on('message') above) — a
+  // throw here for one specific user's address data would otherwise have
+  // silently dropped that exact user's live position from dispatch on
+  // every single ping, forever, while every other user kept working. A
+  // presence-label side computation must never be able to take down the
+  // broadcast of the user's actual position.
+  try { computeAutoPresence(userId); } catch (e) { console.error(`[Presence] computeAutoPresence failed for ${userId}:`, e); }
 
   // Broadcast to dispatchers - use appropriate event type based on role
   const userName = adminUsers.get(userId)?.name || userId;
