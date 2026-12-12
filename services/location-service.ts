@@ -318,7 +318,14 @@ export class LocationService {
       const {
         intervalMs = 10000,
         distanceMeters = 10,
-        accuracy = Location.Accuracy.Balanced,
+        // Balanced previously let iOS defer background delivery heavily,
+        // batching queued updates until a wake event (unlock, notification)
+        // flushed them instead of delivering close to intervalMs/
+        // distanceMeters — High keeps the GPS chip more active so the OS
+        // wakes the background task sooner. Still not a hard real-time
+        // guarantee (iOS always has final say for battery), but meaningfully
+        // tighter than Balanced. See conversation with Billy, 2026-12-12.
+        accuracy = Location.Accuracy.High,
       } = options ?? {};
 
       // Register callback to receive background location updates
