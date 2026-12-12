@@ -3485,6 +3485,18 @@ function handleLocationUpdate(ws: any, userId: string, userRole: string, locatio
   checkFamilyPerimeters(userId, locationData);
   checkDailyRouteProgress(userId, locationData);
 
+  // Residence (userAddresses) entry/exit, unlike the custom-perimeter check
+  // above, used to be computed lazily — only when some client happened to
+  // read it (GET /api/family/members, dispatch's residences-detailed, ...).
+  // With nothing actively polling (app backgrounded, dispatch tab elsewhere),
+  // a transition could sit undetected for minutes before anyone's next read
+  // triggered it, which is also what gated schedulePresenceChangePush below.
+  // Computing it right here, on every GPS ping, makes detection itself
+  // real-time; the ~90s PRESENCE_PUSH_DEBOUNCE_MS settle window (deliberately
+  // unchanged, avoids a push per gate-boundary GPS jitter) is now the only
+  // remaining latency. See conversation with Billy, 2026-12-12.
+  computeAutoPresence(userId);
+
   // Broadcast to dispatchers - use appropriate event type based on role
   const userName = adminUsers.get(userId)?.name || userId;
   const locationOrgId = adminUsers.get(userId)?.organizationId;
