@@ -2614,7 +2614,7 @@ function notifyPresenceTransition(userId: string, status: 'inside' | 'outside', 
 // status is still the same one that triggered this call once it elapses —
 // a bounce that flips back within the window never reaches a real push.
 const pendingPresencePush = new Map<string, ReturnType<typeof setTimeout>>();
-const PRESENCE_PUSH_DEBOUNCE_MS = 90000;
+const PRESENCE_PUSH_DEBOUNCE_MS = 30000;
 
 function schedulePresenceChangePush(userId: string, name: string, status: 'inside' | 'outside', matchedLabel: string | undefined, excludeStaffId: string | undefined, parentIds: string[], organizationId: string | undefined) {
   const existing = pendingPresencePush.get(userId);
