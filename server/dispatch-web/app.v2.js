@@ -538,6 +538,7 @@ function handleWsMessage(msg) {
         }));
         renderOverview();
         renderResponders();
+        if (typeof updateResponderMarkers === 'function' && dispatchMap) updateResponderMarkers(responders);
       }
       break;
     }
@@ -550,6 +551,12 @@ function handleWsMessage(msg) {
         if (msg.name) resp.name = msg.name;
         renderOverview();
         renderResponders();
+        // Without this, the sidebar/list updates live but the map marker was
+        // left frozen at whatever position the last full refreshMapData() (map
+        // tab open, or a filter/WS event that happens to trigger one) saw —
+        // this is the live-tracking gap reported 2026-12-12 ("on ne voit aucun
+        // user en live, seulement les entrées/sorties de géofence").
+        if (typeof updateResponderMarkers === 'function' && dispatchMap) updateResponderMarkers(responders);
       }
       break;
     }
